@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Nursing Check • Breastfeeding guide</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:790px;padding:24px 5%;background:#fbf9f4;color:#173d37;font:16px/1.5 system-ui}header,.row,h2{display:flex;align-items:center;gap:12px}header{font-size:20px;font-weight:700;letter-spacing:-.7px;margin-bottom:26px}button,input,select{font:inherit;color:inherit;border:0;background:white;padding:13px;border-radius:14px}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.95)}header button,.end{margin-left:auto;font-size:14px}header button{background:none}svg{vertical-align:middle}section{position:relative;background:#dceee4;padding:26px;border-radius:26px;overflow:hidden}small{font-size:11px;letter-spacing:1.6px;font-weight:750}h1{position:relative;font:normal clamp(33px,6vw,48px)/1.07 Georgia;margin:15px 0 24px;letter-spacing:-1.6px}form{position:relative;display:flex;padding:4px;background:white;border-radius:16px}input{min-width:0;flex:1;width:100%}.primary{color:white;background:#16594e}#scan{width:100%;margin-top:10px}h2{font-size:19px;margin:26px 0 12px}nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}nav button{font-size:14px;border-radius:30px;padding:8px 14px;background:#edece5}.active{background:#214e45;color:white}.row{width:100%;margin:8px 0;text-align:left;padding:14px;font-size:15px;box-shadow:0 2px 8px #183a3106}.icon{font-size:24px;background:#f6f2e9;border-radius:13px;padding:7px 10px}.tag{display:inline-block;border-radius:25px;padding:6px 10px;font:bold 12px system-ui;background:#dcf2e5;color:#1c6149}.t1{background:#fff0ce;color:#834e08}.t2{background:#ffe3df;color:#a33431}footer,.note{color:#526761;font-size:14px;margin:18px 0}dialog{width:min(92%,460px);border:none;color:inherit;border-radius:24px;padding:24px}dialog::backdrop{background:#102e2a80}dialog h2{margin-top:8px;font:30px Georgia}dialog input,select{border:1px solid #aac1bc;width:100%;margin:8px 0}a{color:#126254}video{width:100%}#art{position:absolute;right:-14px;top:0;width:36%}@media(max-width:500px){body{padding:16px 4%}section{padding:18px}.row{gap:8px;padding:10px}#art{top:19px;width:32%}.icon{padding:5px}.tag{font-size:11px}h1{font-size:30px}}
+</style>
+<header><svg width="36" height="40" viewBox="0 0 40 44"><path fill="#216557" d="M20 0Q-13 41 20 43Q53 41 20 0"/><path fill="#ffe0be" d="M20 33Q5 21 15 19Q18 19 20 22Q22 19 25 19Q35 21 20 33"/></svg>Nursing Check<button onclick="guide()">How it works</button></header>
+<section>
+<svg id="art" viewBox="0 0 200 194" aria-hidden="true">
+<circle cx="113" cy="101" r="82" fill="#f7cf9e"/>
+<path fill="#214e45" d="M44 169Q20 127 60 85C65 -7 161 12 149 76L124 178Z"/>
+<path fill="#b96748" d="M100 55Q117 78 151 77Q142 118 117 111L109 136L74 119Q99 97 100 55"/>
+<path fill="#498b78" d="M27 194Q42 94 90 112L157 194"/>
+<circle cx="138" cy="133" r="27" fill="#d98861"/>
+<path fill="#28473e" d="M120 112Q158 88 166 133Q145 135 120 112"/>
+<path fill="#fff6df" d="M61 194Q81 130 123 145Q165 166 177 194"/>
+<path fill="none" stroke="#462e28" stroke-width="2.3" stroke-linecap="round" d="M119 86q4 8 11 3M123 132q3 5 8 1"/>
+<path fill="#b96748" d="M58 155Q95 183 143 154Q161 147 154 162Q120 198 59 184"/>
+</svg>
+<small>BREASTFEEDING GUIDE</small><h1>What’s on<br>your plate?</h1>
+<form id="search"><input id="q" aria-label="Search guide" type=search placeholder="Food, drink or barcode"><button class=primary aria-label="Search">→</button></form>
+<button class=primary id=scan><svg width="26" height="22" stroke="white" stroke-width="2"><path d="M2 7V2H7M18 2H23V7M2 15V20H7M18 20H23V15M7 6V16M11 6V16M14 6V16M18 6V16"/></svg> &nbsp;Scan barcode</button></section>
+<h2 id=heading>Browse the guide</h2><nav id=filters></nav><main id=list></main>
+<footer>US guidance · Educational prototype<br>Ratings cover individual foods and caffeine, never an entire packaged product. Ask a clinician about your circumstances, medicines or supplements.</footer>
+<dialog id=panel><button style="float:right" onclick="panel.close()" aria-label="Close">✕</button><div id=detail></div></dialog>
+<script>
+const $=id=>document.getElementById(id),panel=$('panel'),detail=$('detail'),q=$('q')
+const cdc='https://www.cdc.gov/breastfeeding-special-circumstances/hcp/diet-micronutrients/maternal-diet.html',fda='https://www.fda.gov/food/consumers/advice-about-eating-fish'
+const data=[['Coffee','☕',1,'espresso latte caffeine'],['Salmon','🐟',0],['Canned light tuna','🥫',0,'skipjack'],['Swordfish','🐟',2],['Black tea','🫖',1],['Green tea','🍵',1],['Cola','🥤',1,'soda'],['Chocolate','🍫',1],['Albacore tuna','🐟',1,'white tuna'],['Yellowfin tuna','🐟',1],['Bigeye tuna','🐟',2],['Shrimp','🦐',0],['Sardines','🐟',0],['Tilapia','🐟',0],['Cod','🐟',0],['Catfish','🐟',0],['Scallops','🐚',0],['Pollock','🐟',0]]
+const caffeine=i=>[0,4,5,6,7].includes(i),tag=i=>'<span class="tag t'+data[i][2]+'">'+(caffeine(i)?'Count caffeine':['Best choice','Limit','Avoid'][data[i][2]])+'</span>'
+let filter=0,stream,run=0
+function show(html){detail.innerHTML=html;if(!panel.open)panel.showModal();panel.scrollTop=0}
+function guide(){show('<h2>About the ratings</h2><p>FDA fish categories reflect mercury exposure. CDC caffeine guidance depends on total intake. Each rating covers only that concern. Preparation, allergies and other ingredients need separate checks.</p><p>Search a food or scan a barcode. You choose the matching guide entry the first time. Saved matches stay in this browser. Always recheck the label.</p><p>This small prototype has no commercial product database or clinical validation. Missing results mean unknown.</p><button onclick="clearCodes()">Clear saved barcodes</button>')}
+function clearCodes(){try{localStorage.removeItem('nc.matches');show('<p>Saved matches cleared.</p>')}catch{show('<p>Storage unavailable.</p>')}}
+function render(){
+let s=q.value.trim().toLowerCase()
+$('heading').textContent=s?'Search results':'Browse the guide'
+$('filters').innerHTML=['All','Seafood','Caffeine'].map((v,i)=>'<button class="'+(filter===i?'active':'')+'" onclick="filter='+i+';render()">'+v+'</button>').join('')
+$('list').innerHTML=data.map(([name,icon,r,alias=''],i)=>(!filter||filter===(caffeine(i)?2:1))&&(name+' '+alias).toLowerCase().includes(s)?'<button class=row onclick="openItem('+i+')"><span class=icon>'+icon+'</span>'+name+'<span class=end>'+tag(i)+'</span> ›</button>':'').join('')||(/^\d{8,14}$/.test(s)?'<button onclick="barcode(q.value.trim())">Check this barcode →</button>':'<p>No match in this view. Try All or search a single ingredient. Unlisted items are unrated.</p>')
+}
+q.oninput=()=>{filter=0;render()}
+$('search').onsubmit=e=>{e.preventDefault();if(/^\d{8,14}$/.test(q.value.trim()))barcode(q.value.trim());else{render();$('heading').scrollIntoView()}}
+function openItem(i){
+let [name,icon,r]=data[i]
+show('<h2>'+icon+' '+name+'</h2>'+tag(i)+(caffeine(i)?
+'<p>Check the label for caffeine. CDC describes about 300 mg or less per day from all sources as low to moderate. Younger newborns and preterm babies clear it more slowly. Consider less, especially if your baby seems fussy or sleeps poorly.</p><label>Caffeine already consumed today (mg)<input type=number min=0 id=prior></label><label>Caffeine in this portion (mg)<input type=number min=0 id=portion></label><output id=total></output>':
+'<p>'+['Lower in mercury. Aim for 2–3 servings total per week (8–12 oz) across a variety of Best Choices.','FDA Good Choice. Have one 4 oz serving and no other fish that week because of mercury.','High mercury can harm a developing nervous system. Avoid this fish while breastfeeding. Try salmon or sardines instead.'][r]+'</p><p>Adult portions use weight before cooking. Check local advisories for fish caught by family or friends.</p><a href="'+fda+'" target=_blank>FDA fish chart ↗</a>')+'<p><a href="'+cdc+'" target=_blank>CDC maternal diet guidance ↗</a></p>')
+if(caffeine(i))detail.oninput=()=>{if(!$('prior'))return;let a=$('prior').valueAsNumber,b=$('portion').valueAsNumber;$('total').textContent=a>=0&&b>=0&&Number.isFinite(a+b)?(a+b)+' mg total · '+(a+b>300?'Above':'Within')+' the CDC low-to-moderate range.':'Enter both amounts in mg.'}
+}
+function matches(){try{return JSON.parse(localStorage.getItem('nc.matches'))||{}}catch{return {}}}
+function barcode(code){
+stopCamera()
+if(!/^(?:\d{8}|\d{12,14})$/.test(code))return manual('Enter 8, 12, 13 or 14 digits.')
+let saved=matches()[code],idx=data.findIndex(d=>d[0]===saved)
+show('<h2>'+code+'</h2><p>'+(idx<0?'Unknown product · Unrated':'Your saved match · Verify it still applies')+'</p><p>Choose one item that matches the label. Only that ingredient will be assessed.</p><select aria-label="Ingredient" id=choice><option value="">Choose a guide entry</option>'+data.map(([n],i)=>'<option value="'+i+'" '+(idx===i?'selected':'')+'>'+n+'</option>').join('')+'</select><p><label><input style="width:auto" type=checkbox id=remember> Remember on this device</label></p><button class=primary id=view>View ingredient guidance</button>')
+$('view').onclick=()=>{let v=$('choice').value;if(!v)return $('choice').focus();let failed=false;if($('remember').checked)try{localStorage.setItem('nc.matches',JSON.stringify({...matches(),[code]:data[v][0]}))}catch{failed=true}openItem(+v);if(failed)detail.append('Could not save this match.')}
+}
+function stopCamera(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null}
+panel.onclose=stopCamera
+function manual(msg){stopCamera();show('<h2>Check barcode</h2><p>'+msg+'</p><form id=entry><input required inputmode=numeric aria-label="Barcode" placeholder="Barcode digits"><button class=primary>Check</button></form>');$('entry').onsubmit=e=>{e.preventDefault();barcode(e.target.elements[0].value.trim())}}
+$('scan').onclick=async()=>{
+if(!window.BarcodeDetector||!navigator.mediaDevices)return manual('Camera scanning is unavailable here. Enter the digits under the barcode.')
+manual('Align the barcode with the camera or type its digits.')
+let token=run
+try{
+let detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']})
+let cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+if(token!==run||!panel.open)return cam.getTracks().forEach(t=>t.stop())
+stream=cam;let video=document.createElement('video');video.playsInline=true;video.muted=true;detail.append(video);video.srcObject=cam;await video.play()
+while(token===run&&panel.open){let [item]=await detector.detect(video);if(item&&token===run&&panel.open)return barcode(item.rawValue);await new Promise(r=>setTimeout(r,250))}
+}catch{if(token===run&&panel.open)manual('Camera unavailable. Enter the digits under the barcode.')}
+}
+render()
+</script></html>
