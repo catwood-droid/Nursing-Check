@@ -17,10 +17,10 @@
 <path fill="#b96748" d="M58 155Q95 183 143 154Q161 147 154 162Q120 198 59 184"/>
 </svg>
 <small>BREASTFEEDING GUIDE</small><h1>What’s on<br>your plate?</h1>
-<form id="search"><input id="q" aria-label="Search guide" type=search placeholder="Food, drink or barcode"><button class=primary aria-label="Search">→</button></form>
-<button class=primary id=scan><svg width="26" height="22" stroke="white" stroke-width="2"><path d="M2 7V2H7M18 2H23V7M2 15V20H7M18 20H23V15M7 6V16M11 6V16M14 6V16M18 6V16"/></svg> &nbsp;Scan barcode</button></section><p class=note>Food scans send barcode digits to <a href="https://world.openfoodfacts.org/">Open Food Facts</a> (ODbL) and, for missing labels, <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a>. No account needed.</p><button onclick="pasteLabel()">Photograph or type ingredients</button>
+<form id="search"><input id="q" aria-label="Search guide" type=search placeholder="Food, ingredient or barcode"><button class=primary aria-label="Search">→</button></form>
+<button class=primary id=scan><svg width="26" height="22" stroke="white" stroke-width="2"><path d="M2 7V2H7M18 2H23V7M2 15V20H7M18 20H23V15M7 6V16M11 6V16M14 6V16M18 6V16"/></svg> &nbsp;Scan barcode</button></section><p class=note>Product name searches go to USDA. Food scans send barcode digits to <a href="https://world.openfoodfacts.org/">Open Food Facts</a> (ODbL) and, for missing labels, <a href="https://fdc.nal.usda.gov/">USDA FoodData Central</a>. No account needed.</p><button onclick="pasteLabel()">Photograph or type ingredients</button>
 <h2 id=heading>Browse the guide</h2><nav id=filters></nav><main id=list></main>
-<footer>US guidance · Educational prototype<br>Ratings cover individual foods and caffeine, never an entire packaged product. Ask a clinician about your circumstances, medicines or supplements.</footer>
+<footer>US guidance · Educational prototype<br>The ingredient guide uses general food guidance and selected LactMed, FDA and CDC references. It cannot certify a product as safe. Ask a clinician about your circumstances, medicines or supplements.</footer>
 <dialog id=panel><button style="float:right" onclick="panel.close()" aria-label="Close">✕</button><div id=detail></div></dialog>
 <script>
 const $=id=>document.getElementById(id),panel=$('panel'),detail=$('detail'),q=$('q')
@@ -29,16 +29,17 @@ const data=[['Coffee','☕',1,'espresso latte caffeine'],['Salmon','🐟',0],['C
 const caffeine=i=>[0,4,5,6,7].includes(i),tag=i=>'<span class="tag t'+data[i][2]+'">'+(caffeine(i)?'Count caffeine':['Best choice','Limit','Avoid'][data[i][2]])+'</span>'
 let filter=0,stream,run=0
 function show(html){detail.innerHTML=html;if(!panel.open)panel.showModal();panel.scrollTop=0}
-function guide(){show('<h2>About the ratings</h2><p>FDA fish categories reflect mercury exposure. CDC caffeine guidance depends on total intake. Each rating covers only that concern. Preparation, allergies and other ingredients need separate checks.</p><p>Scan a food barcode to look up a community record. Selected English ingredients and translated tags are checked. Verify the exact product, ingredients and amounts on the package. Names, negations and translations can mislead the matcher.</p><p>This tool has no clinical validation. No login. Only labels you choose to remember are saved in this browser. Photos are processed locally. Camera frames stay on your device. ZXing loads from jsDelivr. Missing results mean unknown.</p><button onclick="clearCodes()">Clear saved labels</button>')}
+function guide(){show('<h2>About the ratings</h2><p>FDA fish categories reflect mercury exposure. CDC caffeine guidance depends on total intake. Each rating covers only that concern. Preparation, allergies and other ingredients need separate checks.</p><p>Scan a food barcode to look up a community record. Search single ingredients or paste a list. The directory includes 354 ordinary food terms grouped under CDC dietary guidance. These are not individual clinical studies. Selected herbs have their own LactMed references. USDA name searches and backup lookups use a shared demo service with usage limits. Verify the exact product, ingredients and amounts on the package. Names, negations and translations can mislead the matcher.</p><p>This tool has no clinical validation. No login. Only labels you choose to remember are saved in this browser. Photos are processed locally. Camera frames stay on your device. ZXing loads from jsDelivr. Missing results mean unknown.</p><button onclick="clearCodes()">Clear saved labels</button>')}
 function clearCodes(){try{localStorage.removeItem("nc.labels");localStorage.removeItem('nc.matches');show('<p>Saved matches cleared.</p>')}catch{show('<p>Storage unavailable.</p>')}}
 function render(){
-let s=q.value.trim().toLowerCase()
+let s=q.value.trim().toLowerCase().replace(/^(?=[\d -]+$)[\d -]+$/,x=>x.replace(/\D/g,''))
 $('heading').textContent=s?'Search results':'Browse the guide'
 $('filters').innerHTML=['All','Seafood','Caffeine'].map((v,i)=>'<button class="'+(filter===i?'active':'')+'" onclick="filter='+i+';render()">'+v+'</button>').join('')
-$('list').innerHTML=data.map(([name,icon,r,alias=''],i)=>(!filter||filter===(caffeine(i)?2:1))&&(name+' '+alias).toLowerCase().includes(s)?'<button class=row onclick="openItem('+i+')"><span class=icon>'+icon+'</span>'+name+'<span class=end>'+tag(i)+'</span> ›</button>':'').join('')||(/^\d{8,14}$/.test(s)?'<button onclick="barcode(q.value.trim())">Check this barcode →</button>':'<p>No match in this view. Try All or search a single ingredient. Unlisted items are unrated.</p>')
+let rows=data.map(([name,icon,r,alias=''],i)=>(!filter||filter===(caffeine(i)?2:1))&&(name+' '+alias).toLowerCase().includes(s)?'<button class=row onclick="openItem('+i+')"><span class=icon>'+icon+'</span>'+name+'<span class=end>'+tag(i)+'</span> ›</button>':'').join('')
+$('list').innerHTML=rows+(s&&!filter&&!/^\d+$/.test(s)?searchAll(s):'')||(/^\d{8,14}$/.test(s)?'<button onclick="barcode(q.value.trim())">Check this barcode →</button>':'<p>No match in this filter. Try All.</p>')
 }
 q.oninput=()=>{filter=0;render()}
-$('search').onsubmit=e=>{e.preventDefault();if(/^\d{8,14}$/.test(q.value.trim()))barcode(q.value.trim());else{render();$('heading').scrollIntoView()}}
+$('search').onsubmit=e=>{e.preventDefault();if(/^[\d -]+$/.test(q.value.trim()))barcode(q.value.trim());else{render();$('heading').scrollIntoView()}}
 function openItem(i){
 let [name,icon,r]=data[i]
 show('<h2>'+icon+' '+name+'</h2>'+tag(i)+(caffeine(i)?
@@ -56,23 +57,53 @@ if(hit.length)out.push({hit:hit.join(', '),level,title,msg,link})
 }
 add(/\b(swordfish|shark|king mackerel|bigeye( tuna)?|gulf of mexico tilefish|tilefish from the gulf of mexico|orange roughy|marlin)\b/g,2,'Avoid these fish','Highest mercury category. Choose a lower-mercury fish instead.',fda)
 add(/\b(alcohol|ethanol|beer|wine|vodka|rum|whisk[e]?y)\b/g,1,'Check alcohol content','Check whether the finished drink contains alcohol. Avoiding alcoholic drinks is safest while breastfeeding. A label term alone cannot establish exposure.',alcohol)
-add(/\b(caffeine|coffee|espresso|matcha|green tea|black tea|oolong tea|cocoa|cacao|chocolate|guarana|yerba mate|cola|kola nut|energy drinks?|cafeina|cafeine|cafe|koffein|the vert|te verde|caffeinated|tea extract|cacao powder|kakao|chocolat|espresso powder)\b/g,1,'Check caffeine','Confirm caffeine per serving. About 300 mg or less daily from all sources is low to moderate per CDC. Consider less with a premature or young newborn.',cdc)
+add(/\b(caffeine|coffee|espresso|matcha|green tea|black tea|oolong tea|white tea|cocoa|cacao|chocolate|guarana|yerba mate|cola|kola nut|energy drinks?|cafeina|cafeine|cafe|koffein|the vert|te verde|caffeinated|tea extract|cacao powder|kakao|chocolat|espresso powder)\b/g,1,'Check caffeine','Confirm caffeine per serving. About 300 mg or less daily from all sources is low to moderate per CDC. Consider less with a premature or young newborn.',cdc)
 add(/\b(albacore|white tuna|yellowfin|bluefish|buffalofish|carp|chilean sea bass|patagonian toothfish|grouper|halibut|mahi mahi|dolphinfish|monkfish|rockfish|sablefish|sheepshead|snapper|spanish mackerel|ocean striped bass|atlantic tilefish|weakfish|seatrout|white croaker|pacific croaker)\b/g,1,'Limit mercury','One adult serving (4 oz) and no other fish that week.',fda)
 if(/\btuna\b/.test(s)&&!/\b(bigeye|albacore|yellowfin|white tuna|canned light tuna)\b/.test(s))add(/\btuna\b/g,1,'Check species','Tuna categories vary. Verify the species and preparation on the FDA chart.',fda)
 add(/\b(salmon|sardines?|shrimp|tilapia|cod|catfish|scallops?|pollock|anchovy|anchovies|atlantic croaker|atlantic mackerel|black sea bass|butterfish|clams?|crabs?|crawfish|flounder|haddock|hake|herring|american lobster|spiny lobster|mullet|oysters?|pacific chub mackerel|pickerel|plaice|shad|skate|smelt|sole|squid|freshwater trout|whitefish|whiting|canned light tuna)\b/g,0,'Lower mercury','Aim for 2–3 adult servings total per week across a variety of FDA Best Choices.',fda)
 if(!out.some(x=>x.link===fda))add(/\b(fish|seafood|mackerel|tilefish|bass|trout|perch|lobster|atun|poisson|pescado)\b/g,1,'Check fish type','Mercury varies by species and origin. Check the package against the FDA chart.',fda)
-add(/\b(supplements?|herbal blends?|botanical extracts?|ashwagandha|ginseng|fenugreek|melatonin|cbd|cannabidiol|thc|hemp extract|proprietary blend|medication|drug facts|st john.s wort|licorice root|kava|valerian|kratom)\b/g,1,'Ask a pharmacist','The food guide cannot assess concentrated extracts, supplements or medicines. Review the exact ingredient and dose with a clinician.','https://www.ncbi.nlm.nih.gov/books/NBK501922/')
+for(const rule of db.rules)add(new RegExp('\\b('+rule.terms.join('|')+')\\b','g'),rule.level,rule.title,rule.msg,rule.link)
 return out.sort((a,b)=>b.level-a.level)
 }
 function esc(x){return String(x||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 
-const foods=new Set(('water|filtered water|purified water|carbonated water|sparkling water|milk|whole milk|skim milk|skimmed milk|nonfat milk|low fat milk|cream|butter|buttermilk|cheese|cheddar cheese|yogurt|whey|whey protein|milk powder|milk fat|lactose|eggs|egg|egg whites|egg yolks|chicken|beef|pork|turkey|rice|white rice|brown rice|rice flour|flour|wheat|wheat flour|whole wheat flour|whole wheat|enriched flour|oats|rolled oats|whole grain oats|oat flour|barley|malt|rye|corn|corn meal|corn flour|corn starch|cornstarch|potato starch|tapioca starch|starch|potatoes|potato|sweet potatoes|salt|sea salt|sugar|cane sugar|brown sugar|corn syrup|high fructose corn syrup|glucose|fructose|dextrose|honey|maple syrup|molasses|almonds|almond|hazelnuts|walnuts|cashews|peanuts|peanut butter|soy|soya|soybeans|soy milk|tofu|chickpeas|beans|peas|lentils|sesame seeds|sunflower seeds|olive oil|extra virgin olive oil|vegetable oil|canola oil|palm oil|soybean oil|sunflower oil|corn oil|coconut oil|coconut|coconut milk|coconut water|apples|apple|apple juice|apple juice concentrate|orange juice|orange juice concentrate|lemon juice|lime juice|grape juice|banana|bananas|blueberries|strawberries|raspberries|raisins|dates|carrots|onions|onion|garlic|onion powder|garlic powder|black pepper|pepper|cinnamon|paprika|tomatoes|tomato paste|tomato puree|spinach|broccoli|vinegar|yeast|baking soda|baking powder|vanilla|vanilla extract|citric acid|ascorbic acid|soy lecithin|sunflower lecithin|pectin').split('|'))
+const db={"foods":["aceite de girasol","agave syrup","agua","almond","almond butter","almond flour","almond milk","almonds","amaranth","apple","apple cider vinegar","apple juice","apple juice concentrate","apple puree","apples","applesauce","arroz","ascorbic acid","avena","avocado","avocado oil","azucar","bacon","baking powder","baking soda","banana","bananas","barley","barley malt extract","basil","beans","beef","beef broth","beets","black beans","black pepper","blackberries","bleached wheat flour","blueberries","blueberry","broccoli","brown rice","brown rice flour","brown rice syrup","brown sugar","buckwheat","butter","buttermilk","buttermilk powder","cabbage","cane sugar","cane syrup","canola","canola oil","carbonated water","carrot","carrots","cashew nuts","cashews","cassava flour","cauliflower","celery","cheddar","cheddar cheese","cheese","cherries","chia seeds","chicken","chicken breast","chicken broth","chicken stock","chickpea flour","chickpeas","cilantro","cinnamon","citric acid","coconut","coconut flour","coconut milk","coconut oil","coconut sugar","coconut water","corn","corn flour","corn meal","corn oil","corn starch","corn syrup","cornmeal","cornstarch","cottage cheese","cottonseed oil","cranberries","cranberry juice","cream","cream cheese","cucumber","cultured milk","cumin","dates","dextrose","distilled vinegar","dried eggs","dried garlic","dried onion","dry whole milk","duck","durum wheat semolina","eau","edamame","egg","egg white","egg whites","egg yolk","egg yolks","eggs","enriched flour","extra virgin olive oil","farine de ble","filtered water","flax seeds","flaxseed","flour","fructose","fructose syrup","fruit juice","garlic","garlic powder","ginger","glucose","glucose syrup","grape juice","grapes","greek yogurt","green beans","green peas","ground beef","ground black pepper","ground cinnamon","ground corn","ham","harina de trigo","hazelnuts","heavy cream","high fructose corn syrup","high oleic sunflower oil","honey","huevos","huile de tournesol","ice","invert sugar","iodized salt","jalapeno peppers","kale","kidney beans","kosher salt","lactose","lactose free milk","lait","lamb","leche","lemon","lemon juice","lemon juice concentrate","lentils","lettuce","lime","lime juice","liquid sugar","low fat milk","macadamia nuts","malt","malt extract","malted barley flour","maltose","mango","maple sugar","maple syrup","milk","milk fat","milk powder","milk solids","milkfat","millet","mineral water","molasses","mozzarella cheese","mushrooms","natural peanut butter","navy beans","nonfat dry milk","nonfat milk","nutmeg","oat bran","oat fiber","oat fibre","oat flour","oat milk","oats","olive oil","onion","onion powder","onions","orange","orange juice","orange juice concentrate","orange zest","oranges","oregano","organic cane sugar","palm fat","palm kernel oil","palm oil","paprika","parmesan cheese","parsley","pasteurized milk","peach","peaches","peanut butter","peanut oil","peanuts","pear","pears","peas","pecans","pectin","pepper","pineapple","pineapple juice","pinto beans","pistachios","popcorn","pork","potato","potato flakes","potato flour","potato starch","potatoes","powdered sugar","pumpkin","pumpkin seeds","pure cane sugar","purified water","quinoa","raisins","rapeseed oil","raspberries","raspberry","red bell pepper","red peppers","reduced fat milk","rice","rice bran oil","rice flour","rice milk","rice starch","roasted peanuts","rolled oats","rosemary","rye","rye flour","safflower oil","sal","salt","salted butter","sea salt","sel","semolina","sesame oil","sesame seeds","skim milk","skim milk powder","skimmed milk","sorghum","sour cream","soy","soy flour","soy lecithin","soy milk","soy sauce","soya","soybean oil","soybeans","sparkling mineral water","sparkling water","spelt","spinach","split peas","spring water","starch","strawberries","strawberry","sucre","sucrose","sugar","sunflower butter","sunflower lecithin","sunflower oil","sunflower seeds","sweet corn","sweet potato","sweet potatoes","tahini","tapioca flour","tapioca starch","thyme","tofu","tomato","tomato paste","tomato puree","tomatoes","turkey","turkey breast","turmeric","unbleached wheat flour","unsalted butter","vanilla","vanilla bean","vanilla extract","vegetable broth","vegetable oil","vinegar","vital wheat gluten","walnuts","water","watermelon","wheat","wheat bran","wheat flour","wheat germ","wheat gluten","wheat starch","whey","whey powder","whey protein","white rice","white rice flour","white vinegar","whole eggs","whole grain barley","whole grain corn","whole grain oats","whole grain rice","whole grain wheat","whole milk","whole milk powder","whole wheat","whole wheat flour","wholemeal flour","yeast","yellow corn","yoghurt","yogurt"],"rules":[{"terms":["ashwagandha","withania","withania somnifera"],"level":2,"title":"Avoid ashwagandha","msg":"LactMed recommends avoiding it because nursing data are lacking, especially with newborn or preterm infants.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501905/"},{"terms":["cbd","cannabidiol","thc","cannabis","marijuana","tetrahydrocannabinol"],"level":2,"title":"Avoid cannabis and CBD","msg":"CDC advises against marijuana and CBD products while breastfeeding.","link":"https://www.cdc.gov/breastfeeding-special-circumstances/hcp/vaccine-medication-drugs/marijuana.html"},{"terms":["fenugreek","trigonella foenum graecum","methi"],"level":1,"title":"Review fenugreek supplements","msg":"Safety information for nursing is limited. Ask before using concentrated products for milk supply.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501779/"},{"terms":["ginseng","panax ginseng","panax quinquefolius"],"level":1,"title":"Review ginseng","msg":"Nursing safety data are lacking. Check supplements with a pharmacist before use.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501814/"},{"terms":["licorice root","liquorice root","glycyrrhiza","glycyrrhizin"],"level":1,"title":"Review licorice root","msg":"Discuss concentrated or repeated use with a clinician, especially with high blood pressure.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501840/"},{"terms":["melatonin"],"level":1,"title":"Check dose and duration","msg":"Discuss timing, duration and infant age with a pharmacist, particularly for premature infants.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501863/"},{"terms":["sage extract","sage oil","salvia officinalis"],"level":1,"title":"Check concentrated sage","msg":"Evidence about nursing safety and effects on supply is lacking. Culinary amounts differ from concentrated extracts.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501816/"},{"terms":["peppermint oil","peppermint extract","mentha piperita"],"level":1,"title":"Check peppermint dose","msg":"Culinary flavoring differs from concentrated oil. Ask about medicinal doses and application near the breast.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501851/"},{"terms":["fennel tea","fennel extract","fennel oil","foeniculum vulgare"],"level":1,"title":"Check herbal tea amounts","msg":"Avoid excessive amounts of mixed herbal teas. Confirm concentrated products with a pharmacist.","link":"https://www.ncbi.nlm.nih.gov/books/NBK501793/"},{"terms":["supplement","supplements","herbal blend","herbal blends","botanical extract","botanical extracts","hemp extract","proprietary blend","medication","drug facts","st john’s wort","st john's wort","kava","valerian","kratom","milk thistle","blessed thistle","shatavari","berberine","echinacea","elderberry extract","green coffee extract","rhodiola","maca root","l theanine","5 htp","yohimbe","passionflower extract","black cohosh","dong quai","chasteberry","goldenseal","ginkgo biloba"],"level":1,"title":"Review supplement ingredients","msg":"Formula, dose and purity matter. This is a prompt for individual review, not a finding of harm.","link":"https://www.ncbi.nlm.nih.gov/books/NBK547438/"}]}
+
+const foods=new Set(db.foods)
+function clean(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_-]/g,' ').replace(/\s+/g,' ').trim()}
+function ingredient(text){
+let s=clean(text).replace(/^(?:contains (?:2% or less of|less than 2% of)|organic|certified organic|non gmo)\s+/,'').replace(/\s*\d+(?:\.\d+)?\s*%$/,'').replace(/[.]+$/,'').trim()
+return s
+}
+const directory=[...new Set([...db.foods,...db.rules.flatMap(x=>x.terms),'caffeine','cocoa','matcha','espresso','alcohol','guarana','yerba mate','cacao','energy drink','beer','wine','black tea','oolong tea','white tea','swordfish','shark','marlin','king mackerel','orange roughy','halibut','crab','clams','mackerel','tuna','anchovies','lobster','haddock','grouper','snapper','tilapia','whitefish','trout','oysters','squid','perch','herring','carp','seafood'])].sort()
+function searchAll(s){
+let term=clean(s)
+let results=directory.map((t,i)=>({t,i})).filter(x=>x.t.includes(term)).sort((a,b)=>Number(b.t===term)-Number(a.t===term)).slice(0,24)
+let rows=results.map(({t,i})=>'<button class=row onclick="report(directory['+i+'],directory['+i+'])">'+esc(t)+'<span class=end>Details ›</span></button>').join('')
+return '<button class=primary onclick="report(\'Ingredient check\',q.value)">Check these ingredients</button> <button onclick="findProduct()">Find packaged food by name</button>'+rows
+}
+async function findProduct(){
+let query=q.value.trim()
+if(query.length<3)return show('<p>Enter at least three letters in the search box.</p>')
+stopCamera();let token=run
+show('<p role=status>Searching USDA foods…</p>')
+let response=await lookup('https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&dataType=Branded&pageSize=25&query='+encodeURIComponent(query.slice(0,100)))
+if(!panel.open||token!==run)return
+let records=(response?.foods||[]).filter(x=>x.ingredients?.trim())
+show('<h2>USDA matches</h2><p>'+(records.length?'Compare the brand, barcode and ingredients with your package before using a match.':response?.issue||'No named matches with ingredients.')+'</p><button class=primary onclick="pasteLabel()">Photograph or type ingredients</button>')
+for(const r of records){
+let btn=document.createElement('button');btn.className='row'
+btn.textContent=[r.brandName||r.brandOwner,r.description,r.gtinUpc].filter(Boolean).join(' · ')
+btn.onclick=()=>report(r.description,r.ingredients,/^\d{8,14}$/.test(r.gtinUpc)?r.gtinUpc:'','USDA')
+detail.append(btn)
+}
+}
 function classify(label,name='',tags=''){
 let hits=screenLabel([label,name,tags].join(' ; '))
-let parts=label.toLowerCase().replace(/^ingredients?\s*:\s*/,'').split(/[,;()\n:[\]]/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean)
+let parts=label.toLowerCase().replace(/^ingredients?\s*:\s*/,'').split(/[,;()\n:[\]]/).map(ingredient).filter(x=>x&&!/^\d+(\.\d+)?%$/.test(x))
 let known=[...new Set(parts.filter(x=>foods.has(x)))]
 let rest=parts.filter(x=>!foods.has(x)&&!screenLabel(x).length)
-let title=hits.some(x=>x.level===2)?'Avoid flagged fish':hits.some(x=>x.level===1)?'Check before use':!label.trim()?'Label needed':hits.length?'Lower-mercury fish detected':known.length&&!rest.length?'Everyday food guidance':known.length?'Partly recognized':'Needs review'
+let title=hits.some(x=>x.level===2)?'Avoid flagged ingredient':hits.some(x=>x.level===1)?'Check before use':!label.trim()?'Label needed':hits.length?'Lower-mercury fish detected':known.length&&!rest.length?'Everyday food guidance':known.length?'Partly recognized':'Needs review'
 return {hits,known,rest,title}
 }
 function saved(){try{return JSON.parse(localStorage.getItem('nc.labels'))||{}}catch{return {}}}
@@ -100,7 +131,7 @@ $('rate').onclick=()=>{
 let value=$('label').value.trim()
 if(!value)return $('progress').textContent='Add the ingredients first.'
 let stored=false
-if(code&&$('save').checked)try{localStorage.setItem('nc.labels',JSON.stringify({...saved(),[code]:value}));stored=true}catch{alert('Storage unavailable. Checking without saving.')}
+if(code&&$('save').checked)try{localStorage.setItem('nc.labels',JSON.stringify({...saved(),[code.padStart(14,"0")]:value}));stored=true}catch{alert('Storage unavailable. Checking without saving.')}
 report('Your label',value,code,stored?'Saved':'')
 }
 }
@@ -133,12 +164,14 @@ function stopCamera(){run++;controls?.stop();controls=null;stream?.getTracks().f
 panel.onclose=stopCamera
 async function lookup(url){
 let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500)
-try{let r=await fetch(url,{credentials:'omit',signal:controller.signal});if(r.ok)return await r.json()}catch{}finally{clearTimeout(timer)}
+try{let r=await fetch(url,{credentials:'omit',signal:controller.signal});if(r.ok)return await r.json();return {issue:r.status===429?'Request limit reached. Try later.':r.status===404?'No record.':'Service returned '+r.status+'.'}}catch(e){return {issue:e.name==='AbortError'?'Timed out.':'Connection failed.'}}finally{clearTimeout(timer)}
 }
 async function barcode(code){
+code=code.replace(/[ -]/g,"")
 stopCamera()
 if(!/^(?:\d{8}|\d{12,14})$/.test(code))return manual('Enter 8, 12, 13 or 14 digits.')
-let token=run,local=saved()[code]
+let localKey=code.padStart(14,'0')
+let token=run,local=saved()[code]||saved()[localKey]
 if(local)return report('Your label',local,code,'Saved')
 show('<p role=status>Finding '+code+'…</p><button id=skip>Photograph label instead</button>')
 $('skip').onclick=()=>pasteLabel('',code)
@@ -154,13 +187,24 @@ let us=await lookup('https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_K
 if(run!==token||!panel.open)return
 let hit=us?.foods?.find(x=>x.gtinUpc&&String(x.gtinUpc).padStart(14,'0')===key&&x.ingredients?.trim())
 if(hit)return report(hit.description||'US food record',hit.ingredients,code,'USDA')
-if(p)return report(name,p.ingredients_text||'',code,'Open Food Facts',tags)
+if(p?.ingredients_text?.trim())return report(name,p.ingredients_text,code,'Open Food Facts',tags)
 pasteLabel('',code)
-$('progress').textContent='Label needed · No usable record returned. Add the label once and remember it for future scans.'
+$('progress').textContent='Open Food Facts — '+(obj?.issue||'No usable label.')+' USDA — '+(us?.issue||'No exact label match.')+' Try searching by product name or add the ingredients below.'
 }
 function manual(msg,code=''){
-stopCamera();show('<h2>Food barcode</h2><p>'+msg+'</p><form id=entry><input required inputmode=numeric aria-label="Barcode" placeholder="Barcode digits" value="'+code+'"><button class=primary>Check</button></form><button onclick="stopCamera();pasteLabel()">Photograph or type ingredients</button>')
+stopCamera();show('<h2>Food barcode</h2><p>'+msg+'</p><form id=entry><input required inputmode=numeric aria-label="Barcode" placeholder="Barcode digits" value="'+code+'"><button class=primary>Check</button></form><label>Or choose a barcode photo<input type=file accept="image/*" onchange="readBars(this)"></label><button onclick="stopCamera();pasteLabel()">Photograph or type ingredients</button>')
 $('entry').onsubmit=e=>{e.preventDefault();barcode(e.target.elements[0].value.trim())}}
+async function readBars(input){
+let file=input.files[0];if(!file)return
+stopCamera();let token=run,url=URL.createObjectURL(file)
+show('<p>Reading barcode photo…</p>')
+try{
+let reader=new ZXingBrowser.BrowserMultiFormatOneDReader()
+let result=await reader.decodeFromImageUrl(url)
+if(token===run&&panel.open)barcode(result.getText())
+}catch{if(token===run&&panel.open)manual('Could not read the photo. Try a closer horizontal barcode or enter the digits.')}
+finally{URL.revokeObjectURL(url)}
+}
 $('scan').onclick=async()=>{
 manual('Point the camera at the bars or enter the digits below.')
 let token=run
